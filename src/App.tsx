@@ -5,7 +5,6 @@ import { Button } from './components/Button'
 import './App.css'
 
 function App() {
-  const [count, setCount] = useState(0);
   const [pages, setPages] = useState([
     { id: 1, label: "Page 1", checked: false },
     { id: 2, label: "Page 2", checked: false },
