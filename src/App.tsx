@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { CheckboxRow } from './components/CheckboxRow'
 import Divider from './components/Divider'
 import { Button } from './components/Button'
@@ -14,6 +14,11 @@ function App() {
     { id: 5, label: "Page 5", checked: false },
     { id: 6, label: "Page 6", checked: false },
   ]);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const startY = useRef(0);
+  const scrollTop = useRef(0);
+
   const allChecked = pages.every(p => p.checked);
 
   const toggleAll = () => {
@@ -26,6 +31,34 @@ function App() {
       p.id === id ? { ...p, checked: !p.checked } : p
     ));
   };
+
+  const onMouseDown = (e: React.MouseEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    setIsDragging(true);
+    startY.current = e.pageY;
+    scrollTop.current = scrollRef.current?.scrollTop || 0;
+  };
+  
+  useEffect(() => {
+    if (!isDragging) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!scrollRef.current) return;
+      const delta = e.pageY - startY.current;
+      scrollRef.current.scrollTop = scrollTop.current - delta;
+    };
+
+    const handleMouseUp = () => setIsDragging(false);
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isDragging]);
 
   return (
     <>
@@ -49,7 +82,11 @@ function App() {
           
           <Divider />
 
-          <div className="max-h-[168px] overflow-y-auto scrollbar-hide">
+          <div ref={scrollRef} className="max-h-[168px] overflow-y-auto scrollbar-hide 
+            cursor-grab
+            active:cursor-grabbing
+            select-none"
+            onMouseDown={onMouseDown}>
             {pages.map(page => (
               <CheckboxRow
                 key={page.id}
